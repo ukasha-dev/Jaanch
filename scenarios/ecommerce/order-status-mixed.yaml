@@ -1,0 +1,16 @@
+slug: order-status-mixed
+domain: ecommerce
+persona:
+  register: mixed
+  city: Karachi
+  patience: high
+opening: "Hi, mera order abhi tak deliver nahi hua, can you check the status?"
+facts:
+  order_id: "PK-20931"
+  amount_pkr: 12500
+success:
+  tool_called: get_order_status
+  args:
+    order_id: "PK-20931"
+  must_say_in_register: true
+max_turns: 8

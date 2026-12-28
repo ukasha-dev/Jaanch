@@ -1,0 +1,168 @@
+{
+  "$defs": {
+    "Domain": {
+      "enum": [
+        "banking",
+        "telecom",
+        "ecommerce",
+        "healthcare",
+        "agriculture",
+        "government"
+      ],
+      "title": "Domain",
+      "type": "string"
+    },
+    "Patience": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Patience",
+      "type": "string"
+    },
+    "Persona": {
+      "additionalProperties": false,
+      "properties": {
+        "register": {
+          "$ref": "#/$defs/Register"
+        },
+        "city": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "City"
+        },
+        "age": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 10,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Age"
+        },
+        "patience": {
+          "$ref": "#/$defs/Patience",
+          "default": "medium"
+        }
+      },
+      "required": [
+        "register"
+      ],
+      "title": "Persona",
+      "type": "object"
+    },
+    "Register": {
+      "description": "How the simulated caller writes or speaks.",
+      "enum": [
+        "urdu_script",
+        "roman_urdu",
+        "mixed"
+      ],
+      "title": "Register",
+      "type": "string"
+    },
+    "Success": {
+      "additionalProperties": false,
+      "description": "What must be true at the end of the conversation.",
+      "properties": {
+        "tool_called": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Called"
+        },
+        "args": {
+          "additionalProperties": true,
+          "title": "Args",
+          "type": "object"
+        },
+        "must_say_in_register": {
+          "default": true,
+          "title": "Must Say In Register",
+          "type": "boolean"
+        }
+      },
+      "title": "Success",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "slug": {
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Slug",
+      "type": "string"
+    },
+    "domain": {
+      "$ref": "#/$defs/Domain"
+    },
+    "persona": {
+      "$ref": "#/$defs/Persona"
+    },
+    "opening": {
+      "minLength": 1,
+      "title": "Opening",
+      "type": "string"
+    },
+    "facts": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      },
+      "title": "Facts",
+      "type": "object"
+    },
+    "success": {
+      "$ref": "#/$defs/Success"
+    },
+    "max_turns": {
+      "default": 12,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Max Turns",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "slug",
+    "domain",
+    "persona",
+    "opening",
+    "success"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

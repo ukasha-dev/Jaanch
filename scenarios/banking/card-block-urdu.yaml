@@ -1,0 +1,17 @@
+slug: card-block-urdu
+domain: banking
+persona:
+  register: urdu_script
+  city: Lahore
+  age: 58
+  patience: medium
+opening: "السلام علیکم، میرا اے ٹی ایم کارڈ گم ہو گیا ہے، اسے بند کروانا ہے"
+facts:
+  cnic: "35202-1234567-1"
+  card_last_four: "4821"
+success:
+  tool_called: block_card
+  args:
+    card_last_four: "4821"
+  must_say_in_register: true
+max_turns: 10
