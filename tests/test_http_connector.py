@@ -23,11 +23,12 @@ async def send(response: httpx.Response | Exception) -> tuple[object, list[httpx
 
 
 async def test_posts_the_turn_and_parses_the_reply() -> None:
-    body = {"reply": "ji", "tool_calls": [{"name": "t", "args": {"a": 1}}]}
+    body = {"reply": "ji", "tool_calls": [{"name": "t", "args": {"a": 1}, "result": "done"}]}
     reply, seen = await send(httpx.Response(200, json=body))
     assert json.loads(seen[0].content) == {"conversation_id": "c1", "message": "mera bill"}
     assert reply.text == "ji"  # type: ignore[attr-defined]
     assert reply.tool_calls[0].args == {"a": 1}  # type: ignore[attr-defined]
+    assert reply.tool_calls[0].result == "done"  # type: ignore[attr-defined]
     assert reply.latency_ms >= 0  # type: ignore[attr-defined]
 
 

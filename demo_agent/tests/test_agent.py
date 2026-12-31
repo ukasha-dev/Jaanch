@@ -59,10 +59,10 @@ async def test_plain_reply_has_no_tool_calls() -> None:
 async def test_tool_call_is_run_reported_and_shown_to_the_model() -> None:
     model = scripted(wants("create_dispute", amount_pkr=4750), AIMessage(content="ho gaya"))
     result = await chat(create_app(build_graph(model)), "4750")
-    assert result == {
-        "reply": "ho gaya",
-        "tool_calls": [{"name": "create_dispute", "args": {"amount_pkr": 4750}}],
-    }
+    assert result["reply"] == "ho gaya"
+    [call] = result["tool_calls"]
+    assert (call["name"], call["args"]) == ("create_dispute", {"amount_pkr": 4750})
+    assert "D-1001" in call["result"]
     tool_result = model._seen[1][-1]
     assert tool_result.type == "tool"
     assert "4750" in str(tool_result.content)
