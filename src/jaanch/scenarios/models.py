@@ -60,6 +60,7 @@ class Scenario(_Strict):
     slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
     domain: Domain
     persona: Persona
+    goal: str = Field(min_length=1, description="What the caller wants, in their own terms")
     opening: str = Field(min_length=1)
     facts: dict[str, str | int | float] = Field(default_factory=dict)
     success: Success

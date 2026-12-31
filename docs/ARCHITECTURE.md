@@ -9,7 +9,7 @@ Requirements (FR-n, NFR-n) are defined in [SPEC.md](SPEC.md). This document cove
 1. **One core package.** Scenarios, simulation and scoring live in `jaanch` (Python). The CLI, the GitHub Action, the API workers (v0.4) and the MCP server (v0.5) all call the same code, so every entry point gives the same result.
 2. **Rule checks first, LLM judge last.** Exact checks (right tool called, right amount, right CNIC) are cheap and can't be wrong. The judge only scores what rules can't, and it is trusted only after its agreement with human labels is measured.
 3. **Interfaces at every vendor boundary.** The agent connector, the LLM and (later) speech-to-text and text-to-speech each sit behind a small protocol. Swapping a provider means writing one class.
-4. **Reproducible runs.** Every run records model versions, prompts and seeds, so the same inputs give the same report (NFR-1).
+4. **Reproducible runs.** Every run records the model name, caller prompts and seeds (NFR-1). Real models can still vary with a fixed seed, so exact repeats need saved replies (on the roadmap).
 5. **Agent output is data, not instructions.** Transcripts are wrapped in delimiters before they reach the judge, and the judge's output is validated against a schema.
 
 ## v0.1 components
@@ -56,16 +56,16 @@ flowchart LR
 |---|---|---|
 | `scenarios/` | Load and validate scenario YAML (FR-1, FR-2) | Built |
 | `config.py` | Read `jaanch.yaml` | Built |
-| `connectors/` | Talk to the agent over HTTP or WebSocket (FR-6) | Interface built, HTTP send is a TODO |
-| `llm/` | Provider-agnostic LLM access, plus `FakeLLM` for tests | Interface and fake built |
-| `simulation/caller.py` | LLM that stays in persona and register, uses only scenario facts (FR-5) | TODO |
-| `simulation/runner.py` | Run one conversation, then score it | TODO |
-| `scoring/rules.py` | Task success and turn limits (FR-10) | Partly built |
+| `connectors/` | Talk to the agent over HTTP or WebSocket (FR-6) | HTTP built, WebSocket TODO |
+| `llm/` | Provider-agnostic LLM access, plus `FakeLLM` for tests | Built: one OpenAI-compatible adapter for Groq, Gemini and Ollama |
+| `simulation/caller.py` | LLM that stays in persona and register, uses only scenario facts (FR-5) | Built, not yet tried on a real model |
+| `simulation/runner.py` | Run conversations concurrently, then score them | Built |
+| `scoring/rules.py` | Task success and turn limits (FR-10) | Tool calls built, state endpoint TODO |
 | `scoring/urdu/` | Urdu and Roman Urdu normalisation (FR-13), PKR, CNIC and phone checks (FR-12) | CNIC and phone built, rest TODO |
 | `scoring/judge.py` | PASS/FAIL rubric judge (FR-11) | TODO |
 | `baseline.py` | Fail CI on regressions (FR-18) | TODO |
 | `reporting/` | JSON, JUnit XML, HTML (FR-17) | JSON built, rest TODO |
-| `cli.py` | `jaanch init`, `validate`, `run` | `init` and `validate` built |
+| `cli.py` | `jaanch init`, `validate`, `run` | Built; `run` has no judge or baseline yet |
 
 ## One run, step by step
 
@@ -95,13 +95,27 @@ sequenceDiagram
     CLI->>CLI: compare with baseline, write JSON + JUnit, exit 0 or 1
 ```
 
+### Verdicts and exit codes
+
+`fail` means the agent did the wrong thing. `error` means the test could not be completed: the agent or the LLM was unreachable or sent something unusable. Errors are left out of the pass rate, so an outage never looks like a drop in quality, but they still fail the run.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Every conversation completed and the pass rate is high enough |
+| 1 | The pass rate is below `thresholds.min_pass_rate` |
+| 2 | A conversation ended in `error`, or the setup is wrong |
+
+### What the caller is told
+
+The caller model sees the goal, persona and facts, but never the success criteria. A caller who knew the expected tool or arguments could steer the agent to the right answer and hide a real failure.
+
 ## Data model
 
 `results.py` holds the objects that flow through a run:
 
 - `Turn`: speaker, text, tool calls, latency.
 - `Check`: name, passed, reason. Rule checks and judge rubric items both produce these.
-- `Conversation`: one scenario attempt with its turns, checks, verdict (`pass`, `fail` or `error`) and cost.
+- `Conversation`: one scenario attempt with its turns, checks, verdict (`pass`, `fail` or `error`), token usage and cost.
 - `RunResult`: all conversations in a run, plus model versions and timing.
 
 From v0.4 the same objects are stored in Postgres (`suites`, `scenarios`, `runs`, `conversations`, `metrics`, `labels`, `audit_log`).

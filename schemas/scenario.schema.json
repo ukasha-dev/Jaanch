@@ -123,6 +123,12 @@
     "persona": {
       "$ref": "#/$defs/Persona"
     },
+    "goal": {
+      "description": "What the caller wants, in their own terms",
+      "minLength": 1,
+      "title": "Goal",
+      "type": "string"
+    },
     "opening": {
       "minLength": 1,
       "title": "Opening",
@@ -160,6 +166,7 @@
     "slug",
     "domain",
     "persona",
+    "goal",
     "opening",
     "success"
   ],

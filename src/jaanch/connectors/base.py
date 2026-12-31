@@ -12,6 +12,10 @@ from pydantic import BaseModel, Field
 from jaanch.results import ToolCall
 
 
+class ConnectorError(Exception):
+    """The agent could not be reached or broke the connector's contract."""
+
+
 class AgentReply(BaseModel):
     text: str
     tool_calls: list[ToolCall] = Field(default_factory=list)

@@ -38,6 +38,11 @@ class Verdict(StrEnum):
     ERROR = "error"  # the run itself broke (agent down, timeout)
 
 
+class EndedBy(StrEnum):
+    HANG_UP = "hang_up"
+    MAX_TURNS = "max_turns"
+
+
 class Conversation(BaseModel):
     scenario_slug: str
     attempt: int = 1
@@ -45,7 +50,14 @@ class Conversation(BaseModel):
     checks: list[Check] = Field(default_factory=list)
     verdict: Verdict | None = None
     error: str | None = None
-    cost_usd: float = 0.0
+    ended_by: EndedBy | None = None
+    # Recorded so a run can be explained and repeated (NFR-1).
+    seed: int | None = None
+    caller_prompt: str | None = None
+    # Simulated caller only: the agent under test does not report its own usage.
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float | None = None  # None means not measured, which is not the same as free
 
 
 class RunResult(BaseModel):
@@ -56,7 +68,8 @@ class RunResult(BaseModel):
 
     @property
     def pass_rate(self) -> float:
-        scored = [c for c in self.conversations if c.verdict is not None]
+        """Share of completed conversations that passed. Errors are not the agent's quality."""
+        scored = [c for c in self.conversations if c.verdict in (Verdict.PASS, Verdict.FAIL)]
         if not scored:
             return 0.0
         return sum(c.verdict == Verdict.PASS for c in scored) / len(scored)

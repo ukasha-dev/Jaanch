@@ -2,7 +2,7 @@
 
 **An Urdu-first test and CI tool for voice and chat agents.**
 
-> Status: early development (v0.0.1). The scenario format and `jaanch validate` work; running conversations is being built. See the [roadmap](docs/ROADMAP.md).
+> Status: early development (v0.0.1). `jaanch run` plays simulated callers against an HTTP agent and applies rule checks. The LLM judge, Urdu normalisation and baseline comparison are being built. See the [roadmap](docs/ROADMAP.md).
 
 Teams building agents for Pakistani users mostly check quality by hand, because agent-testing tools don't handle Urdu. Jaanch plays simulated callers who speak Urdu script, Roman Urdu or mixed Urdu-English, scores each conversation, and fails your pull request when quality, latency or cost gets worse.
 
@@ -21,6 +21,14 @@ jaanch init my-agent-tests
 jaanch validate my-agent-tests/scenarios
 ```
 
+Then set your agent's endpoint and a model name in `my-agent-tests/jaanch.yaml`, put the provider's key in `GROQ_API_KEY` or `GEMINI_API_KEY` (Ollama needs none), and run:
+
+```bash
+jaanch run --config my-agent-tests/jaanch.yaml
+```
+
+Your agent needs one endpoint that accepts `{"conversation_id": "...", "message": "..."}` and returns `{"reply": "...", "tool_calls": [{"name": "...", "args": {}}]}`.
+
 ## A scenario
 
 ```yaml
@@ -30,6 +38,7 @@ persona:
   register: roman_urdu   # urdu_script | roman_urdu | mixed
   city: Rawalpindi
   patience: low
+goal: Get the overcharged bill disputed; the bill shows the amount in the facts
 opening: "Assalam o alaikum, mera bill zyada aa gaya hai"
 facts:
   amount_pkr: 4750
@@ -50,7 +59,7 @@ Editors can autocomplete scenario files using [`schemas/scenario.schema.json`](s
 4. An **LLM judge** scores the rest as PASS/FAIL per rubric item, with a reason.
 5. The run is compared with a baseline, and CI fails on regressions.
 
-Details: [product spec](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
+Steps 4 and 5 are not built yet. Details: [product spec](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
 
 ## Development
 
