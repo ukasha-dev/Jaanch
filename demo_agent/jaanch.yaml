@@ -8,6 +8,13 @@ llm:
     provider: groq
     model: openai/gpt-oss-120b
     seed: 1
+    requests_per_minute: 4
+  judge:                   # a different model family, so it isn't grading its own work
+    provider: groq
+    model: qwen/qwen3.8-27b
+    seed: 1
+    requests_per_minute: 2
+    max_output_tokens: 500    # this model's free limit is 1,000 a minute
 scenarios: ../scenarios
 attempts: 1
 concurrency: 1             # stay under free-tier rate limits

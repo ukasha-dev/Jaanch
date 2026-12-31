@@ -60,12 +60,12 @@ flowchart LR
 | `llm/` | Provider-agnostic LLM access, plus `FakeLLM` for tests | Built: one OpenAI-compatible adapter for Groq, Gemini and Ollama |
 | `simulation/caller.py` | LLM that stays in persona and register, uses only scenario facts (FR-5) | Built |
 | `simulation/runner.py` | Run conversations concurrently, then score them | Built |
-| `scoring/rules.py` | Task success and turn limits (FR-10) | Tool calls built, state endpoint TODO |
+| `scoring/rules.py` | Task success and turn limits (FR-10) | Tool calls, wrong actions and Hindi script built, state endpoint TODO |
 | `scoring/urdu/` | Urdu and Roman Urdu normalisation (FR-13), PKR, CNIC and phone checks (FR-12) | CNIC and phone built, rest TODO |
-| `scoring/judge.py` | PASS/FAIL rubric judge (FR-11) | TODO |
+| `scoring/judge.py` | PASS/FAIL rubric judge (FR-11) | Built, not yet measured against human labels |
 | `baseline.py` | Fail CI on regressions (FR-18) | TODO |
 | `reporting/` | JSON, JUnit XML, HTML (FR-17) | JSON built, rest TODO |
-| `cli.py` | `jaanch init`, `validate`, `run` | Built; `run` has no judge or baseline yet |
+| `cli.py` | `jaanch init`, `validate`, `run` | Built; `run` has no baseline yet |
 
 ## One run, step by step
 
@@ -108,6 +108,12 @@ sequenceDiagram
 ### What the caller is told
 
 The caller model sees the goal, persona and facts, but never the success criteria. A caller who knew the expected tool or arguments could steer the agent to the right answer and hide a real failure.
+
+### What the judge can and can't check
+
+The judge sees the facts, the transcript and every tool call. If the agent also reports what each tool returned (`result`), the judge checks amounts, dates and statuses against it. If any result is missing, that part of the rubric is left out in code: a real detail and an invented one look the same, and asking the model to assume the best was not reliable in practice.
+
+Use a different model for the judge than for the agent, so a model isn't grading its own work.
 
 ## Data model
 
@@ -164,6 +170,6 @@ flowchart TB
 ## Security notes (threat model starts here)
 
 - **Scenario files:** parsed with `yaml.safe_load` and validated by Pydantic with `extra="forbid"`. No code runs from a scenario.
-- **Prompt injection from the agent under test:** the judge sees the transcript only inside `<transcript>` delimiters, with an instruction to treat it as data. Its output must parse as JSON against a schema, or the check fails.
+- **Prompt injection from the agent under test:** the judge sees the transcript only inside `<transcript>` delimiters, with an instruction to treat it as data. `<` and `>` are escaped so the agent can't close the delimiters early. The judge's output must parse as JSON with exactly one verdict per rubric item; after one retry the conversation ends in `error`.
 - **API keys:** read from environment variables only, never logged, never written to reports. From v0.4 they live in AWS Secrets Manager.
 - **Privacy:** recorded calls stay in the user's own storage. From v0.3, CNIC and phone numbers are masked in stored transcripts.
