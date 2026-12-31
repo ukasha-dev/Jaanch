@@ -8,6 +8,7 @@ The judge is only trusted once its agreement with human labels is measured (v0.2
 
 from typing import Protocol
 
+from jaanch.llm.base import LLMClient
 from jaanch.results import Check, Conversation
 from jaanch.scenarios.models import Scenario
 
@@ -24,7 +25,7 @@ class Judge(Protocol):
 
 
 class LLMJudge:
-    def __init__(self, llm: object) -> None:
+    def __init__(self, llm: LLMClient) -> None:
         self.llm = llm
 
     async def judge(self, scenario: Scenario, conversation: Conversation) -> list[Check]:
