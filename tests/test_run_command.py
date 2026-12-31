@@ -11,6 +11,7 @@ import pytest
 from typer.testing import CliRunner
 
 from jaanch.cli import app
+from jaanch.scoring.judge import RUBRIC
 
 SCENARIO = """\
 slug: bill
@@ -26,14 +27,18 @@ success: {tool_called: create_dispute, args: {amount_pkr: 4750}}
 class Handler(BaseHTTPRequestHandler):
     amount: ClassVar[int] = 4750
     agent_status: ClassVar[int] = 200
+    polite: ClassVar[bool] = True
 
     def do_POST(self) -> None:
-        self.rfile.read(int(self.headers["content-length"]))
+        request = json.loads(self.rfile.read(int(self.headers["content-length"])))
         status, body = 200, {}  # type: tuple[int, dict[str, Any]]
         if self.path == "/chat":
             status = self.agent_status
             call = {"name": "create_dispute", "args": {"amount_pkr": self.amount}}
             body = {"reply": "ho gaya", "tool_calls": [call]}
+        elif request["model"] == "judge":
+            items = [{"name": n, "reason": "tum kaha", "passed": self.polite} for n in RUBRIC]
+            body = {"choices": [{"message": {"content": json.dumps({"items": items})}}]}
         else:
             body = {"choices": [{"message": {"content": "shukriya <END_CALL>"}}]}
         self.send_response(status)
@@ -120,3 +125,22 @@ def test_websocket_and_missing_llm_are_refused(tmp_path: Path) -> None:
     result = run(tmp_path)
     assert result.exit_code == 2
     assert "websocket" in result.output
+
+
+def test_judge_decides_when_configured(project: Path) -> None:
+    assert "judge is off" in run(project).output
+    config = project / "jaanch.yaml"
+    text = config.read_text("utf-8")
+    url = text.split("base_url: '")[1].split("'")[0]
+    judge = f", judge: {{provider: ollama, model: judge, base_url: '{url}'}}}}\n"
+    config.write_text(text.rstrip().removesuffix("}") + judge, encoding="utf-8")
+    result = run(project)
+    assert result.exit_code == 0, result.output
+    assert "judge is off" not in result.output
+    report = json.loads((project / "jaanch-results" / "results.json").read_text("utf-8"))
+    assert report["model_versions"]["judge"] == "ollama/judge"
+    assert "transcript" in report["prompts"]["judge"]
+    project_handler[project].polite = False
+    result = run(project)
+    assert result.exit_code == 1
+    assert "tum kaha" in result.output

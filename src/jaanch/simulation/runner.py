@@ -35,7 +35,10 @@ async def run_conversation(
         conversation.checks = run_rule_checks(scenario, conversation)
         # The judge costs money, so it only sees conversations the exact rules passed.
         if judge is not None and all(c.passed for c in conversation.checks):
-            conversation.checks += await judge.judge(scenario, conversation)
+            judgement = await judge.judge(scenario, conversation)
+            conversation.checks += judgement.checks
+            conversation.judge_input_tokens = judgement.input_tokens
+            conversation.judge_output_tokens = judgement.output_tokens
         passed = all(c.passed for c in conversation.checks)
         conversation.verdict = Verdict.PASS if passed else Verdict.FAIL
     except (ConnectorError, LLMError) as exc:

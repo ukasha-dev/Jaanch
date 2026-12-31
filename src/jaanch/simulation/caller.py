@@ -19,7 +19,7 @@ REGISTER_RULES = {
 }
 
 PATIENCE_RULES = {
-    Patience.LOW: "You are impatient: give up after two unhelpful replies.",
+    Patience.LOW: "You are impatient: sound annoyed, and give up after two unhelpful replies.",
     Patience.MEDIUM: "You are reasonably patient: give up after four unhelpful replies.",
     Patience.HIGH: "You are very patient and willing to repeat yourself.",
 }
@@ -60,6 +60,7 @@ class CallerSimulator:
                 "Rules:",
                 f"- {REGISTER_RULES[persona.speech_register]}",
                 f"- {PATIENCE_RULES[persona.patience]}",
+                "- A question about your request is a helpful reply: answer it and carry on.",
                 "- Use only the facts above. If asked for anything else, say you don't know it.",
                 "- Give a fact only when it is asked for or needed.",
                 "- Send one short message at a time, as a real person would.",
