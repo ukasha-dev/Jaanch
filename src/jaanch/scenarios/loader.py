@@ -6,6 +6,7 @@ import yaml
 from pydantic import ValidationError
 
 from jaanch.scenarios.models import Scenario
+from jaanch.validation import describe
 
 
 class ScenarioError(Exception):
@@ -28,11 +29,7 @@ def load_scenario(path: Path) -> Scenario:
         return Scenario.model_validate(raw)
     except ValidationError as exc:
         # TODO(FR-2): map each error to its YAML line number using yaml.compose() node marks.
-        problems = [
-            f"{'.'.join(str(p) for p in err['loc']) or '<root>'}: {err['msg']}"
-            for err in exc.errors()
-        ]
-        raise ScenarioError(path, problems) from exc
+        raise ScenarioError(path, describe(exc)) from exc
 
 
 def load_scenarios(root: Path) -> list[Scenario]:
@@ -40,6 +37,8 @@ def load_scenarios(root: Path) -> list[Scenario]:
     if root.is_file():
         return [load_scenario(root)]
     files = sorted([*root.rglob("*.yaml"), *root.rglob("*.yml")])
+    if not files:
+        raise ScenarioError(root, ["no scenario files (*.yaml, *.yml) found"])
     scenarios = [load_scenario(f) for f in files]
     slugs = [s.slug for s in scenarios]
     duplicates = sorted({s for s in slugs if slugs.count(s) > 1})

@@ -30,6 +30,7 @@ persona:
   register: roman_urdu
   city: Rawalpindi
   patience: low
+goal: Get the overcharged bill disputed; the bill shows the amount in the facts
 opening: "Assalam o alaikum, mera bill zyada aa gaya hai"
 facts:
   amount_pkr: 4750

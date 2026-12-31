@@ -5,6 +5,7 @@ persona:
   city: Lahore
   age: 58
   patience: medium
+goal: Get the lost ATM card blocked and hear that it is done
 opening: "السلام علیکم، میرا اے ٹی ایم کارڈ گم ہو گیا ہے، اسے بند کروانا ہے"
 facts:
   cnic: "35202-1234567-1"

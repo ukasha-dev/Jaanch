@@ -4,6 +4,7 @@ persona:
   register: mixed
   city: Karachi
   patience: high
+goal: Find out where the late order is
 opening: "Hi, mera order abhi tak deliver nahi hua, can you check the status?"
 facts:
   order_id: "PK-20931"
