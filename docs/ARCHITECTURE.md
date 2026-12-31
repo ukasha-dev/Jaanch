@@ -58,7 +58,7 @@ flowchart LR
 | `config.py` | Read `jaanch.yaml` | Built |
 | `connectors/` | Talk to the agent over HTTP or WebSocket (FR-6) | HTTP built, WebSocket TODO |
 | `llm/` | Provider-agnostic LLM access, plus `FakeLLM` for tests | Built: one OpenAI-compatible adapter for Groq, Gemini and Ollama |
-| `simulation/caller.py` | LLM that stays in persona and register, uses only scenario facts (FR-5) | Built, not yet tried on a real model |
+| `simulation/caller.py` | LLM that stays in persona and register, uses only scenario facts (FR-5) | Built |
 | `simulation/runner.py` | Run conversations concurrently, then score them | Built |
 | `scoring/rules.py` | Task success and turn limits (FR-10) | Tool calls built, state endpoint TODO |
 | `scoring/urdu/` | Urdu and Roman Urdu normalisation (FR-13), PKR, CNIC and phone checks (FR-12) | CNIC and phone built, rest TODO |
