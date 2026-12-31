@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import httpx
@@ -30,13 +31,17 @@ class Server:
     async def sleep(self, seconds: float) -> None:
         self.waits.append(seconds)
 
-    def client(self) -> OpenAICompatibleLLM:
+    def client(
+        self, requests_per_minute: int | None = None, max_output_tokens: int | None = None
+    ) -> OpenAICompatibleLLM:
         return OpenAICompatibleLLM(
             model="m",
             base_url="http://llm.test/v1",
             api_key="secret-key",
             transport=httpx.MockTransport(self.handle),
             sleep=self.sleep,
+            requests_per_minute=requests_per_minute,
+            max_output_tokens=max_output_tokens,
         )
 
 
@@ -66,10 +71,10 @@ async def test_rate_limit_waits_as_told_then_retries() -> None:
 
 
 async def test_gives_up_after_repeated_rate_limits() -> None:
-    server = Server(*[httpx.Response(429) for _ in range(4)])
+    server = Server(*[httpx.Response(429) for _ in range(6)])
     with pytest.raises(LLMError, match="429"):
         await server.client().complete(MESSAGES)
-    assert len(server.requests) == 4
+    assert len(server.requests) == 6
 
 
 async def test_api_key_never_appears_in_errors() -> None:
@@ -103,3 +108,31 @@ def test_missing_api_key_names_the_variable(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_ollama_needs_no_key() -> None:
     assert build_llm(LLMConfig(provider=Provider.OLLAMA, model="m")).model == "m"
+
+
+async def test_thinking_out_loud_is_not_part_of_the_reply() -> None:
+    body = {"choices": [{"message": {"content": "<think>\nhmm {}\n</think>\n\nji"}}]}
+    assert (await Server(httpx.Response(200, json=body)).client().complete(MESSAGES)).text == "ji"
+
+
+async def test_requests_are_spaced_to_stay_under_the_rate_limit() -> None:
+    server = Server(*[httpx.Response(200, json=OK) for _ in range(3)])
+    llm = server.client(requests_per_minute=30)
+    await asyncio.gather(*(llm.complete(MESSAGES) for _ in range(3)))
+    assert server.waits == pytest.approx([2, 4], abs=0.5)
+
+
+async def test_used_up_daily_quota_fails_at_once() -> None:
+    server = Server(httpx.Response(429, headers={"retry-after": "864"}, text="requests per day"))
+    with pytest.raises(LLMError, match="requests per day"):
+        await server.client().complete(MESSAGES)
+    assert server.waits == []
+
+
+@pytest.mark.parametrize(("limit", "sent"), [(500, 500), (None, None)])
+async def test_reply_length_is_capped_only_when_configured(
+    limit: int | None, sent: int | None
+) -> None:
+    server = Server(httpx.Response(200, json=OK))
+    await server.client(max_output_tokens=limit).complete(MESSAGES)
+    assert json.loads(server.requests[0].content).get("max_tokens") == sent
