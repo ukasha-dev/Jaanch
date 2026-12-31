@@ -2,7 +2,7 @@
 
 Jaanch tests a chat or voice agent the way a real Pakistani caller would use it: in Urdu script, Roman Urdu or mixed Urdu-English. It plays the caller, scores the conversation, and fails CI when quality, latency or cost gets worse.
 
-This document covers the v0.1 design (text mode, CLI, GitHub Action) and how later phases plug in without changing the core.
+Requirements (FR-n, NFR-n) are defined in [SPEC.md](SPEC.md). This document covers the v0.1 design (text mode, CLI, GitHub Action) and how later phases plug in without changing the core.
 
 ## Design principles
 

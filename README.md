@@ -50,7 +50,7 @@ Editors can autocomplete scenario files using [`schemas/scenario.schema.json`](s
 4. An **LLM judge** scores the rest as PASS/FAIL per rubric item, with a reason.
 5. The run is compared with a baseline, and CI fails on regressions.
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Details: [product spec](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md).
 
 ## Development
 
