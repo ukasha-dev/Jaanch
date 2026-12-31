@@ -15,3 +15,6 @@ dist/
 build/
 reports/
 jaanch-results/
+
+# Personal planning document; the public version is docs/SPEC.md
+Jaanch_Project_Spec.pdf
