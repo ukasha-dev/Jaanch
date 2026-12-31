@@ -7,11 +7,12 @@ Each release is usable on its own and adds one or two skills. Estimates assume 1
 - [x] Repo, Apache-2.0 licence, package layout, CI (ruff, mypy, pytest)
 - [x] Scenario schema (Pydantic + published JSON Schema), loader, `jaanch validate`, `jaanch init`
 - [x] CNIC and Pakistani phone checks
-- [ ] Demo agent: a small Urdu telecom-support bot built with **LangGraph** behind FastAPI (`demo_agent/`)
+- [x] Demo agent: a small Urdu support bot built with **LangGraph** behind FastAPI (`demo_agent/`), with a broken variant
 - [x] HTTP connector
 - [ ] WebSocket connector
 - [x] LLM adapter for Groq, Gemini and Ollama (one OpenAI-compatible client), plus `FakeLLM`
-- [ ] Try the adapter and caller prompt against a real provider
+- [x] Try the adapter and caller prompt against a real provider (Groq)
+- [ ] Stop low-patience callers hanging up after one unhelpful reply
 - [x] Caller simulator: goal, persona prompt, register rules, hang-up token
 - [x] Conversation runner with bounded concurrency
 - [x] `jaanch run` with rule checks, a JSON report and a minimum pass rate

@@ -1,0 +1,15 @@
+# Run Jaanch against the demo agent: see README.md
+agent:
+  connector: http
+  endpoint: http://localhost:8000/chat
+  timeout_s: 90            # free tiers make the agent wait for its turn
+llm:
+  caller:
+    provider: groq
+    model: openai/gpt-oss-120b
+    seed: 1
+scenarios: ../scenarios
+attempts: 1
+concurrency: 1             # stay under free-tier rate limits
+thresholds:
+  min_pass_rate: 0.8

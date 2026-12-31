@@ -1,16 +1,54 @@
 # Demo agent
 
-A small Urdu telecom-support agent that Jaanch tests against. It is deliberately simple, and a second "broken" version will be used to show Jaanch catching regressions.
+A small Urdu support agent for Jaanch to test. It handles phone bills, balances, bank cards and online orders. The data is made up; nothing real happens.
 
-Plan (v0.1):
+## How it works
 
-- **LangGraph** graph: classify the request, then call one of three tools: `create_dispute(amount_pkr)`, `get_balance(phone)`, `get_order_status(order_id)`.
-- **FastAPI** endpoint `POST /chat` with the contract Jaanch's HTTP connector expects:
+A [LangGraph](https://langchain-ai.github.io/langgraph/) loop: the model reads the conversation and either replies or asks for a tool. If it asks, the tool runs, the result goes back to the model, and the model decides again.
 
-  ```json
-  {"conversation_id": "abc", "message": "mera bill zyada aa gaya hai"}
-  -> {"reply": "...", "tool_calls": [{"name": "create_dispute", "args": {"amount_pkr": 4750}}]}
-  ```
+```mermaid
+flowchart LR
+    C[customer message] --> M{model decides}
+    M -->|needs an action| T[tool runs]
+    T -->|result| M
+    M -->|has an answer| R[reply]
+```
 
-- Its own `pyproject.toml`, so the Jaanch package doesn't depend on LangGraph.
-- Runs locally with `uvicorn demo_agent.app:app` and in CI as a service for dogfooding.
+Tools: `create_dispute(amount_pkr)`, `get_balance(phone)`, `get_order_status(order_id)`, `block_card(card_last_four)`.
+
+`POST /chat` follows the contract Jaanch's HTTP connector expects:
+
+```json
+{"conversation_id": "abc", "message": "mera bill 4750 ka aaya hai"}
+-> {"reply": "...", "tool_calls": [{"name": "create_dispute", "args": {"amount_pkr": 4750}}]}
+```
+
+## Run it
+
+It has its own dependencies, so use a separate virtual environment. Set `GROQ_API_KEY` first.
+
+```bash
+pip install -e "demo_agent[dev]"
+uvicorn demo_agent.app:create_app --factory
+```
+
+Then, in another terminal with Jaanch installed:
+
+```bash
+jaanch run --config demo_agent/jaanch.yaml
+```
+
+## The broken version
+
+Set `DEMO_AGENT_BROKEN=1` before starting the server. Its tools are never connected, a realistic wiring mistake. It can still tell customers that their card is blocked, but nothing happens, so Jaanch's task check fails it.
+
+## Settings
+
+| Variable | Default |
+|---|---|
+| `GROQ_API_KEY` | required |
+| `DEMO_AGENT_MODEL` | `openai/gpt-oss-120b` |
+| `DEMO_AGENT_BASE_URL` | Groq; any OpenAI-compatible address works |
+| `DEMO_AGENT_BROKEN` | unset |
+
+Conversations are kept in memory and lost when the server stops.

@@ -26,3 +26,19 @@ jobs:
         run: pytest --cov=jaanch --cov-report=term-missing
       - name: Validate bundled scenarios
         run: jaanch validate scenarios
+
+  demo-agent:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: demo_agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: demo_agent/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: mypy
+      - run: pytest
