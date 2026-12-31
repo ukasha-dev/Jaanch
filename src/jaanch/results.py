@@ -15,6 +15,7 @@ class Speaker(StrEnum):
 class ToolCall(BaseModel):
     name: str
     args: dict[str, Any] = Field(default_factory=dict)
+    result: str | None = None  # what the tool returned, if the agent reports it
 
 
 class Turn(BaseModel):
@@ -54,9 +55,11 @@ class Conversation(BaseModel):
     # Recorded so a run can be explained and repeated (NFR-1).
     seed: int | None = None
     caller_prompt: str | None = None
-    # Simulated caller only: the agent under test does not report its own usage.
+    # Simulated caller; the agent under test does not report its own usage.
     input_tokens: int = 0
     output_tokens: int = 0
+    judge_input_tokens: int = 0
+    judge_output_tokens: int = 0
     cost_usd: float | None = None  # None means not measured, which is not the same as free
 
 
@@ -64,6 +67,7 @@ class RunResult(BaseModel):
     started_at: datetime
     finished_at: datetime | None = None
     model_versions: dict[str, str] = Field(default_factory=dict)
+    prompts: dict[str, str] = Field(default_factory=dict)  # caller prompts are per conversation
     conversations: list[Conversation] = Field(default_factory=list)
 
     @property

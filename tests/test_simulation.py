@@ -16,6 +16,7 @@ from jaanch.results import (
     Verdict,
 )
 from jaanch.scenarios import Scenario
+from jaanch.scoring.judge import Judgement
 from jaanch.simulation.caller import END_CALL_TOKEN, CallerSimulator
 from jaanch.simulation.runner import run_conversation, run_suite
 
@@ -71,9 +72,11 @@ class RecordingJudge:
         self.passed = passed
         self.calls = 0
 
-    async def judge(self, scenario: Scenario, conversation: Conversation) -> list[Check]:
+    async def judge(self, scenario: Scenario, conversation: Conversation) -> Judgement:
         self.calls += 1
-        return [Check(name="polite", passed=self.passed)]
+        return Judgement(
+            checks=[Check(name="polite", passed=self.passed)], input_tokens=7, output_tokens=2
+        )
 
 
 def test_prompt_carries_everything_the_caller_may_know() -> None:
@@ -124,6 +127,7 @@ async def test_judge_can_fail_a_conversation_the_rules_passed() -> None:
     conv = await run_conversation(scenario(), Agent(dispute(4750)), caller, judge)
     assert conv.verdict == Verdict.FAIL
     assert judge.calls == 1
+    assert (conv.judge_input_tokens, conv.judge_output_tokens) == (7, 2)
 
 
 async def test_solving_it_on_the_last_allowed_turn_still_passes() -> None:

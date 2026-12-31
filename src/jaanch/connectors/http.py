@@ -4,7 +4,10 @@ Expected agent contract (the demo agent implements it):
 
     POST {endpoint}
     {"conversation_id": "...", "message": "..."}
-    -> {"reply": "...", "tool_calls": [{"name": "...", "args": {...}}]}
+    -> {"reply": "...", "tool_calls": [{"name": "...", "args": {...}, "result": "..."}]}
+
+`result` is optional: what the tool returned, so the judge can tell a real detail
+from an invented one.
 """
 
 import time

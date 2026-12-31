@@ -12,7 +12,6 @@ Each release is usable on its own and adds one or two skills. Estimates assume 1
 - [ ] WebSocket connector
 - [x] LLM adapter for Groq, Gemini and Ollama (one OpenAI-compatible client), plus `FakeLLM`
 - [x] Try the adapter and caller prompt against a real provider (Groq)
-- [ ] Stop low-patience callers hanging up after one unhelpful reply
 - [x] Caller simulator: goal, persona prompt, register rules, hang-up token
 - [x] Conversation runner with bounded concurrency
 - [x] `jaanch run` with rule checks, a JSON report and a minimum pass rate
@@ -23,7 +22,8 @@ Each release is usable on its own and adds one or two skills. Estimates assume 1
 - [ ] Line numbers in scenario validation errors (FR-2)
 - [ ] Save and replay LLM replies, so reruns are repeatable and free (NFR-1)
 - [ ] Urdu and Roman Urdu normalisation (build on `urdunorm`)
-- [ ] PASS/FAIL rubric judge with JSON output validated by Pydantic
+- [x] PASS/FAIL rubric judge with JSON output validated by Pydantic
+- [x] Hindi-script and wrong-action rule checks
 - [ ] JUnit XML and simple HTML reports
 - [ ] Baseline comparison and regression thresholds; `jaanch run` exits 1 on regression
 - [ ] GitHub Action that runs the suite on pull requests and comments a summary

@@ -18,6 +18,7 @@ from jaanch.llm.openai_compatible import build_llm
 from jaanch.reporting.json_report import write_json_report
 from jaanch.results import RunResult, Verdict
 from jaanch.scenarios import Scenario, ScenarioError, load_scenarios
+from jaanch.scoring.judge import SYSTEM_PROMPT, LLMJudge
 from jaanch.simulation.caller import CallerSimulator
 from jaanch.simulation.runner import run_suite
 
@@ -33,6 +34,9 @@ llm:
   caller:                 # the model that plays the customer
     provider: groq        # groq | gemini | ollama
     model: CHANGE_ME      # a model name from your provider's model list
+  judge:                  # optional: grades register, politeness and made-up facts
+    provider: groq        # best a different model from the one your agent uses
+    model: CHANGE_ME
     # Put the key in GROQ_API_KEY or GEMINI_API_KEY, never in this file.
 scenarios: scenarios
 attempts: 1
@@ -152,6 +156,13 @@ async def _run(settings: Config, scenarios: list[Scenario]) -> RunResult:
         raise _SetupError("baseline comparison is not built yet, remove the baseline setting")
     model = settings.llm.caller
     llm = build_llm(model)
+    versions = {"caller": f"{model.provider}/{model.model}"}
+    prompts = {}
+    judge = None
+    if (grader := settings.llm.judge) is not None:
+        judge = LLMJudge(build_llm(grader), temperature=grader.temperature, seed=grader.seed)
+        versions["judge"] = f"{grader.provider}/{grader.model}"
+        prompts["judge"] = SYSTEM_PROMPT
 
     def make_caller(scenario: Scenario, attempt: int) -> CallerSimulator:
         # Each attempt gets its own seed, so repeats are varied but still repeatable.
@@ -163,13 +174,15 @@ async def _run(settings: Config, scenarios: list[Scenario]) -> RunResult:
         scenarios,
         make_connector=lambda: HttpConnector(settings.agent.endpoint, settings.agent.timeout_s),
         make_caller=make_caller,
+        judge=judge,
         attempts=settings.attempts,
         concurrency=settings.concurrency,
     )
     return RunResult(
         started_at=started_at,
         finished_at=datetime.now(UTC),
-        model_versions={"caller": f"{model.provider}/{model.model}"},
+        model_versions=versions,
+        prompts=prompts,
         conversations=conversations,
     )
 
@@ -187,4 +200,5 @@ def _print_summary(result: RunResult, min_pass_rate: float) -> None:
         f"\n{counts[Verdict.PASS]}/{completed} passed ({result.pass_rate:.0%}, "
         f"needs {min_pass_rate:.0%}), {counts[Verdict.ERROR]} error(s)"
     )
-    typer.echo("Rule checks only: register, politeness and made-up facts are not judged yet.")
+    if "judge" not in result.model_versions:
+        typer.echo("Rule checks only: the judge is off (add llm.judge to jaanch.yaml).")

@@ -56,10 +56,14 @@ class LLMConfig(_Strict):
     temperature: float = Field(default=0.0, ge=0, le=2)
     seed: int | None = None  # sent only when set: not every provider accepts it
     timeout_s: float = Field(default=60.0, gt=0)
+    # Some providers reserve this much of your per-minute quota for every request.
+    max_output_tokens: int | None = Field(default=None, ge=1)
+    requests_per_minute: int | None = Field(default=None, ge=1)  # set to your plan's limit
 
 
 class LLMRoles(_Strict):
     caller: LLMConfig
+    judge: LLMConfig | None = None  # without one, only the rule checks run
 
 
 class Config(_Strict):

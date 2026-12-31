@@ -4,7 +4,12 @@ import pytest
 
 from jaanch.results import Conversation, EndedBy, Speaker, ToolCall, Turn
 from jaanch.scenarios import Scenario
-from jaanch.scoring.rules import check_max_turns, check_task_success, run_rule_checks
+from jaanch.scoring.rules import (
+    check_max_turns,
+    check_no_hindi_script,
+    check_task_success,
+    run_rule_checks,
+)
 
 
 def scenario(**success: Any) -> Scenario:
@@ -84,4 +89,36 @@ def test_running_out_of_turns_fails() -> None:
 
 
 def test_task_check_is_skipped_when_no_tool_is_expected() -> None:
-    assert [c.name for c in run_rule_checks(scenario(), conversation())] == ["max_turns"]
+    assert [c.name for c in run_rule_checks(scenario(), conversation())] == [
+        "max_turns",
+        "no_hindi_script",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("speaker", "text", "passed"),
+    [
+        (Speaker.AGENT, "aap ka bill? कृपया बताएं", False),  # seen in a real run
+        (Speaker.AGENT, "براہ کرم اپنا بل نمبر بتائیں", True),
+        (Speaker.AGENT, "Aap ka bill kitna hai?", True),
+        (Speaker.CALLER, "कृपया", True),  # only the agent is being tested
+    ],
+)
+def test_hindi_script_from_the_agent_fails(speaker: Speaker, text: str, passed: bool) -> None:
+    conv = Conversation(scenario_slug="s", turns=[Turn(speaker=speaker, text=text)])
+    check = check_no_hindi_script(scenario(), conv)
+    assert check.passed is passed
+    assert passed or "कृपया" in check.reason
+
+
+def test_a_wrong_action_is_not_excused_by_a_later_correct_one() -> None:
+    # Seen in a real run: the agent blocked card 1234, a number it made up, and then the right one.
+    s = scenario(tool_called="block_card", args={"card_last_four": "4821"})
+    wrong = ("block_card", {"card_last_four": "1234"})
+    right = ("block_card", {"card_last_four": "4821"})
+    [check] = [
+        c for c in run_rule_checks(s, conversation(wrong, right)) if c.name == "no_wrong_actions"
+    ]
+    assert not check.passed
+    assert "1234" in check.reason
+    assert all(c.passed for c in run_rule_checks(s, conversation(right, right)))

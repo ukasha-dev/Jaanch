@@ -4,7 +4,8 @@ import os
 from typing import Any
 
 from fastapi import FastAPI
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_core.runnables import RunnableConfig
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, SecretStr
@@ -20,6 +21,7 @@ class ChatRequest(BaseModel):
 class ToolCall(BaseModel):
     name: str
     args: dict[str, Any]
+    result: str | None = None
 
 
 class ChatResponse(BaseModel):
@@ -28,12 +30,14 @@ class ChatResponse(BaseModel):
 
 
 def agent_from_env() -> Agent:
+    per_minute = float(os.environ.get("DEMO_AGENT_REQUESTS_PER_MINUTE", "6"))
     model = ChatOpenAI(
         model=os.environ.get("DEMO_AGENT_MODEL", "openai/gpt-oss-120b"),
         base_url=os.environ.get("DEMO_AGENT_BASE_URL", "https://api.groq.com/openai/v1"),
         api_key=SecretStr(os.environ["GROQ_API_KEY"]),
         temperature=0,
         max_retries=5,
+        rate_limiter=InMemoryRateLimiter(requests_per_second=per_minute / 60, max_bucket_size=3),
     )
     return build_graph(model, broken=os.environ.get("DEMO_AGENT_BROKEN") == "1")
 
@@ -54,9 +58,13 @@ def create_app(agent: Agent | None = None) -> FastAPI:
         state = await agent.ainvoke({"messages": [HumanMessage(request.message)]}, config)
         turn = _this_turn(state["messages"])
         calls = [c for m in turn if isinstance(m, AIMessage) for c in m.tool_calls]
+        results = {m.tool_call_id: m.text for m in turn if isinstance(m, ToolMessage)}
         return ChatResponse(
             reply=turn[-1].text,
-            tool_calls=[ToolCall(name=c["name"], args=c["args"]) for c in calls],
+            tool_calls=[
+                ToolCall(name=c["name"], args=c["args"], result=results.get(c["id"] or ""))
+                for c in calls
+            ],
         )
 
     return app
